@@ -538,14 +538,15 @@
     throw new Error('wallet can\'t send');
   }
   function noteFeed(pd, f, sig) {
-    var LA = window.BLUP3TS_LBAUTH, rec = { sig: sig, wallet: W.pubkey, petId: pd.id, tier: f.id, token: 'blunana', name: pd.name, collection: pd.collection, number: pd.number };
+    var img = (pd && (pd.img || pd.image)) || null;
+    var LA = window.BLUP3TS_LBAUTH, rec = { sig: sig, wallet: W.pubkey, petId: pd.id, tier: f.id, token: 'blunana', name: pd.name, collection: pd.collection, number: pd.number, image: img };
     if (LA && LA.enabled) { LA.noteFeed(rec); return; } // ranks security ON: the tx signature is checked on chain by the server before it counts
     fetch('/api/blup3ts-feeds', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
         wallet: W.pubkey, petId: pd.id, tier: f.id, token: 'blunana',
-        name: pd.name, collection: pd.collection, number: pd.number, signature: sig
+        name: pd.name, collection: pd.collection, number: pd.number, image: img, signature: sig
       }),
       keepalive: true, cache: 'no-store'
     }).catch(function () {});

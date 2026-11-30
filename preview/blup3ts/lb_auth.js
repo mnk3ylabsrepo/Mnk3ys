@@ -95,9 +95,9 @@
   function qload(o) { try { var v = JSON.parse(localStorage.getItem(QKEY + o) || '[]'); return Array.isArray(v) ? v.filter(function (r) { return r && SIG_RX.test(r.sig || ''); }) : []; } catch (e) { return []; } }
   function qsave(o, q) { try { if (q.length) localStorage.setItem(QKEY + o, JSON.stringify(q.slice(-50))); else localStorage.removeItem(QKEY + o); } catch (e) {} }
   function queued() { var o = owner(); return o ? qload(o).length : 0; }
-  function noteFeed(r) { // r: { sig, wallet, petId, tier, token, name, collection, number }
+  function noteFeed(r) { // r: { sig, wallet, petId, tier, token, name, collection, number, image }
     if (!r || !SIG_RX.test(r.sig || '') || !KEY_RX.test(r.wallet || '')) return;
-    var q = qload(r.wallet); if (!q.some(function (x) { return x.sig === r.sig; })) q.push({ sig: r.sig, petId: r.petId, tier: r.tier, token: r.token, name: r.name, collection: r.collection, number: r.number, at: Date.now(), tries: 0 });
+    var q = qload(r.wallet); if (!q.some(function (x) { return x.sig === r.sig; })) q.push({ sig: r.sig, petId: r.petId, tier: r.tier, token: r.token, name: r.name, collection: r.collection, number: r.number, image: r.image || null, at: Date.now(), tries: 0 });
     qsave(r.wallet, q); changed(); setTimeout(flush, 0);
   }
   function later(ms) { clearTimeout(retryT); retryT = setTimeout(flush, ms); }
@@ -109,7 +109,7 @@
     return q.reduce(function (p, r) {
       return p.then(function () {
         return json(e, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({ wallet: o, signature: r.sig, petId: r.petId, tier: r.tier, token: r.token, name: r.name, collection: r.collection, number: r.number }), keepalive: true })
+          body: JSON.stringify({ wallet: o, signature: r.sig, petId: r.petId, tier: r.tier, token: r.token, name: r.name, collection: r.collection, number: r.number, image: r.image || null }), keepalive: true })
           .then(function (j) { if (j._status === 202 || j.status === 'pending') { r.tries++; wait = true; } else { r.done = true; done++; } })
           .catch(function (err) {
             var st = err && err.status;
