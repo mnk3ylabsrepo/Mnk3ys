@@ -495,6 +495,7 @@ app.post('/api/pairs/play', express.json(), async function (req, res) {
       turnsRemaining: parseInt(turnsRemaining, 10) || 0,
       prizesWon: Array.isArray(prizesWon) ? prizesWon : [],
     };
+    let wonPrizeId = null;
     const pendingList = (db.getPendingPairsPrizes && (await db.getPendingPairsPrizes(wallet))) || [];
     if (pendingList.length === 0) {
       const prev = await db.getPairsState(wallet);
@@ -511,12 +512,19 @@ app.post('/api/pairs/play', express.json(), async function (req, res) {
         for (let i = 0; i < add && inserted < 1; i++) {
           if (db.insertPairsPrize) {
             await db.insertPairsPrize(wallet, prizeId);
+            wonPrizeId = prizeId;
             inserted++;
           }
         }
       }
     }
     await db.savePairsState(wallet, state);
+    if (wonPrizeId) {
+      try {
+        const discordNotify = require('./lib/discord-notify');
+        await discordNotify.pairsWin({ wallet: wallet, prizeId: wonPrizeId });
+      } catch (e) { /* never block play on Discord */ }
+    }
     res.json({ ok: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });

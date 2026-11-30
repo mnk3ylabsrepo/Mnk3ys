@@ -5,6 +5,7 @@
 const { Connection, Keypair, PublicKey, Transaction } = require('@solana/web3.js');
 const { getAssociatedTokenAddress, createTransferInstruction, createAssociatedTokenAccountInstruction, createAssociatedTokenAccountIdempotentInstruction, getAccount } = require('@solana/spl-token');
 const bs58 = require('bs58');
+const discordNotify = require('./lib/discord-notify');
 
 const TOKEN_PROGRAM_ID = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
@@ -298,6 +299,9 @@ function registerPairsRoutes(app, opts) {
       if (db.recordPairsBuy) {
         await db.recordPairsBuy(wallet, config.turnsPerBuy, sig);
       }
+      try {
+        await discordNotify.pairsBuy({ wallet: wallet, turns: config.turnsPerBuy });
+      } catch (e) { /* never block buy on Discord */ }
       res.json({ ok: true, turnsRemaining: state.turnsRemaining, signature: sig });
     } catch (e) {
       res.status(500).json({ error: e.message });
